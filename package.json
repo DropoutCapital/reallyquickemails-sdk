@@ -1,0 +1,63 @@
+{
+  "name": "@reallyquickemails/sdk",
+  "version": "0.1.0",
+  "description": "Official Node.js SDK for ReallyQuickEmails — send emails, manage leads, trigger automations, track events.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean --sourcemap",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "vitest run e2e",
+    "lint": "biome check src",
+    "lint:fix": "biome check src --write",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "email",
+    "transactional-email",
+    "marketing",
+    "sdk",
+    "reallyquickemails",
+    "rqe",
+    "ses",
+    "automations",
+    "events"
+  ],
+  "author": "Dropout Capital <hello@reallyquickemails.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DropoutCapital/reallyquickemails-sdk.git"
+  },
+  "homepage": "https://reallyquickemails.com",
+  "bugs": {
+    "url": "https://github.com/DropoutCapital/reallyquickemails-sdk/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.0",
+    "@types/node": "^20.0.0",
+    "@vitest/coverage-v8": "^1.6.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
