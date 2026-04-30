@@ -6,7 +6,7 @@
  * import { RQE } from '@reallyquickemails/sdk';
  * const rqe = new RQE({ apiKey: process.env.RQE_API_KEY });
  * await rqe.emails.send({
- *   from: 'support@brand.com',
+ *   sender: 'support@brand.com',
  *   recipient: 'user@example.com',
  *   subject: 'Welcome',
  *   html: '<p>Hi</p>',
@@ -19,30 +19,41 @@ export type { RQEOptions, RequestOptions } from './rqe';
 export type { Response, ErrorResponse } from './interfaces';
 export { RQEError } from './common/errors';
 
-// Module-specific types — re-exported for users
 export type {
   SendEmailParams,
   SendEmailResponse,
+  SendEmailScheduledResponse,
+  SendEmailDryRunResponse,
+  BatchSendParams,
+  BatchRecipient,
   SendBatchResponse,
   EmailAttachment,
-  EmailTag,
   CustomHeader,
 } from './emails/interfaces/send';
 
 export type {
   Lead,
   UpsertLeadParams,
+  UpsertManyLeadsParams,
   UpsertLeadResponse,
-  AddTagsParams,
-  SetAttributesParams,
+  UpdateLeadParams,
+  ListLeadsFilter,
+  ListLeadsResponse,
+  TagsResponse,
+  AttributesResponse,
+  LeadEnvelope,
+  PaginatedResponse,
 } from './leads/interfaces';
 
 export type {
   EnrollAutomationParams,
   EnrollAutomationResponse,
+  ManualEnrollParams,
+  ManualEnrollResponse,
   CancelAutomationParams,
   CancelAutomationResponse,
   CancelByExternalIdParams,
+  CancelByExternalIdResponse,
 } from './automations/interfaces';
 
 export type {
@@ -51,4 +62,5 @@ export type {
   BulkEventResponse,
   ListEventsFilter,
   ListEventsResponse,
+  EventRow,
 } from './events/interfaces';

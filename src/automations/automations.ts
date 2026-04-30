@@ -4,8 +4,11 @@ import type {
   CancelAutomationParams,
   CancelAutomationResponse,
   CancelByExternalIdParams,
+  CancelByExternalIdResponse,
   EnrollAutomationParams,
   EnrollAutomationResponse,
+  ManualEnrollParams,
+  ManualEnrollResponse,
 } from './interfaces';
 
 /**
@@ -17,14 +20,16 @@ export class Automations {
   constructor(private readonly rqe: RQE) {}
 
   /**
-   * Enroll a contact in an automation flow. Triggers from external event.
+   * Enroll a single contact in an automation — POST `/v1/automations/:id/enroll`.
    *
-   * @param automationId UUID of the automation.
+   * Idempotent when `trigger_reference_id` is provided.
+   *
    * @example
    * ```ts
    * await rqe.automations.enroll('automation-uuid', {
-   *   contact_email: 'user@example.com',
-   *   variables: { first_name: 'Adriano', plan: 'pro' },
+   *   email: 'user@example.com',
+   *   data: { first_name: 'Adriano', plan: 'pro' },
+   *   trigger_reference_id: 'order-12345',
    * });
    * ```
    */
@@ -42,14 +47,16 @@ export class Automations {
   }
 
   /**
-   * Manually enroll — same as `enroll` but bypasses any conditional rules.
-   * Use when you want to force-trigger regardless of user filters.
+   * Bulk-enroll multiple contacts (UI-style "trigger manual") —
+   * POST `/v1/automations/:id/manual-enroll`.
+   *
+   * Pass `recipient_ids` (UUIDs) or `emails`, or both. At least one required.
    */
   async manualEnroll(
     automationId: string,
-    params: EnrollAutomationParams,
-  ): Promise<Response<EnrollAutomationResponse>> {
-    return this.rqe.fetchRequest<EnrollAutomationResponse>(
+    params: ManualEnrollParams,
+  ): Promise<Response<ManualEnrollResponse>> {
+    return this.rqe.fetchRequest<ManualEnrollResponse>(
       `/v1/automations/${encodeURIComponent(automationId)}/manual-enroll`,
       {
         method: 'POST',
@@ -59,7 +66,7 @@ export class Automations {
   }
 
   /**
-   * Cancel an active run for a specific contact in this automation.
+   * Cancel all active runs for a recipient — POST `/v1/automations/:id/cancel`.
    */
   async cancel(
     automationId: string,
@@ -75,14 +82,16 @@ export class Automations {
   }
 
   /**
-   * Cancel a run by the `external_id` provided at enrollment.
-   * Useful when you don't have the contact email but tracked your own ref.
+   * Cancel an active run by its `external_id` —
+   * POST `/v1/automations/:id/cancel-by-external-id`.
+   *
+   * Counterpart to the idempotent `enroll` flow that used `trigger_reference_id`.
    */
   async cancelByExternalId(
     automationId: string,
     params: CancelByExternalIdParams,
-  ): Promise<Response<CancelAutomationResponse>> {
-    return this.rqe.fetchRequest<CancelAutomationResponse>(
+  ): Promise<Response<CancelByExternalIdResponse>> {
+    return this.rqe.fetchRequest<CancelByExternalIdResponse>(
       `/v1/automations/${encodeURIComponent(automationId)}/cancel-by-external-id`,
       {
         method: 'POST',

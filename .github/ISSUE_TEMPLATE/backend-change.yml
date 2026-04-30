@@ -1,0 +1,47 @@
+name: Backend API change tracking
+description: Track a backend route change that requires SDK action
+title: "[backend] "
+labels: ["backend-sync", "api-change"]
+body:
+  - type: input
+    id: backend_pr
+    attributes:
+      label: Backend PR / commit
+      placeholder: "https://github.com/.../pull/123"
+    validations:
+      required: true
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint
+      placeholder: "POST /v1/leads/:id/segments"
+    validations:
+      required: true
+  - type: dropdown
+    id: change_type
+    attributes:
+      label: Change type
+      options:
+        - New endpoint
+        - New optional field (request)
+        - New field (response)
+        - Renamed field (BREAKING)
+        - Removed field (BREAKING)
+        - Auth change (BREAKING)
+        - Response shape change (BREAKING)
+        - Rate limit change
+        - Bug fix (no SDK action)
+    validations:
+      required: true
+  - type: textarea
+    id: sdk_action
+    attributes:
+      label: SDK action required
+      description: What needs to change in this repo? Which version bump?
+    validations:
+      required: true
+  - type: input
+    id: deadline
+    attributes:
+      label: Target SDK version / deadline
+      placeholder: "v0.1.5 by 2026-05-15"

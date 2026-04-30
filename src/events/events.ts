@@ -9,22 +9,22 @@ import type {
 } from './interfaces';
 
 /**
- * Events module — track custom events for segmentation and triggering automations.
+ * Events module — track custom events for segmentation and trigger automations.
  *
- * Backend route: `/v1/events` (PRD 50 — events foundation).
+ * Backend routes: `/v1/events`, `/v1/events/bulk` (PRD 50).
  */
 export class Events {
   constructor(private readonly rqe: RQE) {}
 
   /**
-   * Track a single custom event.
+   * Track a single custom event — POST `/v1/events`.
    *
    * @example
    * ```ts
    * await rqe.events.track({
-   *   event_name: 'offer_accepted',
-   *   contact_email: 'merchant@example.com',
-   *   data: { offer_id: 'xyz', amount_usd: 5000 },
+   *   email: 'merchant@example.com',
+   *   event: 'offer_accepted',
+   *   properties: { offer_id: 'xyz', amount_usd: 5000 },
    * });
    * ```
    */
@@ -36,7 +36,7 @@ export class Events {
   }
 
   /**
-   * Track up to 100 events in a single request.
+   * Track up to 1000 events in a single request — POST `/v1/events/bulk`.
    */
   async bulk(events: TrackEventParams[]): Promise<Response<BulkEventResponse>> {
     return this.rqe.fetchRequest<BulkEventResponse>('/v1/events/bulk', {
@@ -46,16 +46,16 @@ export class Events {
   }
 
   /**
-   * List events with filters and cursor pagination.
+   * List events with filters and offset pagination — GET `/v1/events`.
    */
   async list(filter: ListEventsFilter = {}): Promise<Response<ListEventsResponse>> {
     const params = new URLSearchParams();
-    if (filter.contact_email) params.set('contact_email', filter.contact_email);
-    if (filter.event_name) params.set('event_name', filter.event_name);
-    if (filter.from_date) params.set('from_date', filter.from_date);
-    if (filter.to_date) params.set('to_date', filter.to_date);
-    if (filter.limit) params.set('limit', String(filter.limit));
-    if (filter.cursor) params.set('cursor', filter.cursor);
+    if (filter.email) params.set('email', filter.email);
+    if (filter.event) params.set('event', filter.event);
+    if (filter.since) params.set('since', filter.since);
+    if (filter.until) params.set('until', filter.until);
+    if (filter.page) params.set('page', String(filter.page));
+    if (filter.per_page) params.set('per_page', String(filter.per_page));
 
     const qs = params.toString();
     const path = `/v1/events${qs ? `?${qs}` : ''}`;

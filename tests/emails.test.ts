@@ -14,19 +14,26 @@ describe('emails.send', () => {
       ok: true,
       status: 200,
       headers: new Headers([['x-trace', 'abc']]),
-      json: async () => ({ message_id: 'msg_123', status: 'queued' }),
+      json: async () => ({
+        success: true,
+        queued: true,
+        jobId: 'job_1',
+        email_id: 'act_1',
+        activityId: 'act_1',
+        message: 'Email queued for sending',
+      }),
     });
 
     const rqe = new RQE({ apiKey: 'sk_proj_test' });
     const { data, error, headers } = await rqe.emails.send({
-      from: 'a@b.com',
+      sender: 'a@b.com',
       recipient: 'c@d.com',
       subject: 'Hi',
       html: '<p>hi</p>',
     });
 
     expect(error).toBeNull();
-    expect(data?.message_id).toBe('msg_123');
+    expect((data as { email_id: string }).email_id).toBe('act_1');
     expect(headers['x-trace']).toBe('abc');
 
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -37,6 +44,10 @@ describe('emails.send', () => {
     expect(sentHeaders.get('Authorization')).toBe('Bearer sk_proj_test');
     expect(sentHeaders.get('Content-Type')).toBe('application/json');
     expect(sentHeaders.get('User-Agent')).toMatch(/^rqe-node:/);
+
+    const body = JSON.parse((init as RequestInit).body as string);
+    expect(body.sender).toBe('a@b.com');
+    expect(body.recipient).toBe('c@d.com');
   });
 
   it('passes idempotency key when provided', async () => {
@@ -44,12 +55,12 @@ describe('emails.send', () => {
       ok: true,
       status: 200,
       headers: new Headers(),
-      json: async () => ({ message_id: 'msg_123', status: 'queued' }),
+      json: async () => ({ success: true, queued: true, jobId: 'j', email_id: 'e', activityId: 'e', message: 'ok' }),
     });
 
     const rqe = new RQE({ apiKey: 'sk_proj_test' });
     await rqe.emails.send(
-      { from: 'a@b.com', recipient: 'c@d.com', subject: 'Hi' },
+      { sender: 'a@b.com', recipient: 'c@d.com', subject: 'Hi' },
       { idempotencyKey: 'unique-key-abc' },
     );
 
@@ -74,7 +85,7 @@ describe('emails.send', () => {
 
     const rqe = new RQE({ apiKey: 'wrong' });
     const { data, error } = await rqe.emails.send({
-      from: 'a@b.com',
+      sender: 'a@b.com',
       recipient: 'c@d.com',
       subject: 'Hi',
     });
@@ -91,18 +102,18 @@ describe('emails.send', () => {
       status: 400,
       statusText: 'Bad Request',
       headers: new Headers(),
-      text: async () => JSON.stringify({ error: 'Recipient is required' }),
+      text: async () => JSON.stringify({ error: 'recipient and sender are required' }),
     });
 
     const rqe = new RQE({ apiKey: 'sk_proj_test' });
     const { error } = await rqe.emails.send({
-      from: 'a@b.com',
+      sender: 'a@b.com',
       recipient: '',
       subject: 'Hi',
     });
 
     expect(error?.statusCode).toBe(400);
-    expect(error?.message).toBe('Recipient is required');
+    expect(error?.message).toBe('recipient and sender are required');
   });
 
   it('handles network error gracefully', async () => {
@@ -110,7 +121,7 @@ describe('emails.send', () => {
 
     const rqe = new RQE({ apiKey: 'sk_proj_test' });
     const { data, error } = await rqe.emails.send({
-      from: 'a@b.com',
+      sender: 'a@b.com',
       recipient: 'c@d.com',
       subject: 'Hi',
     });
@@ -127,26 +138,45 @@ describe('emails.sendBatch', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
   });
 
-  it('hits /v1/send-batch with emails array wrapped', async () => {
+  it('hits /v1/send-batch with broadcast body shape', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       status: 200,
       headers: new Headers(),
-      json: async () => ({ batch_id: 'b1', count: 2, message_ids: ['m1', 'm2'] }),
+      json: async () => ({
+        batch_id: 'b1',
+        total: 2,
+        queued: 2,
+        scheduled: false,
+        scheduled_for: null,
+        activities: [
+          { email: 'x@y.com', activity_id: 'a1' },
+          { email: 'z@y.com', activity_id: 'a2' },
+        ],
+      }),
     });
 
     const rqe = new RQE({ apiKey: 'sk_proj_test' });
-    const { data } = await rqe.emails.sendBatch([
-      { from: 'a@b.com', recipient: 'x@y.com', subject: 'A' },
-      { from: 'a@b.com', recipient: 'z@y.com', subject: 'B' },
-    ]);
+    const { data } = await rqe.emails.sendBatch({
+      sender: 'a@b.com',
+      subject: 'Hi {{name}}',
+      html: '<p>{{name}}</p>',
+      recipients: [
+        { email: 'x@y.com', data: { name: 'Alice' } },
+        { email: 'z@y.com', data: { name: 'Bob' } },
+      ],
+    });
 
-    expect(data?.count).toBe(2);
+    expect(data?.batch_id).toBe('b1');
+    expect(data?.total).toBe(2);
 
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://api.reallyquickemails.com/v1/send-batch');
 
     const body = JSON.parse((init as RequestInit).body as string);
-    expect(body.emails).toHaveLength(2);
+    expect(body.sender).toBe('a@b.com');
+    expect(body.recipients).toHaveLength(2);
+    expect(body.recipients[0].email).toBe('x@y.com');
+    expect(body.recipients[0].data.name).toBe('Alice');
   });
 });

@@ -2,14 +2,14 @@
   "name": "@reallyquickemails/sdk",
   "version": "0.1.0",
   "description": "Official Node.js SDK for ReallyQuickEmails — send emails, manage leads, trigger automations, track events.",
-  "main": "./dist/index.cjs",
+  "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.js"
     }
   },
   "files": [
@@ -22,7 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "vitest run e2e",
+    "test:e2e": "vitest run --config vitest.config.e2e.mts",
     "lint": "biome check src",
     "lint:fix": "biome check src --write",
     "typecheck": "tsc --noEmit",

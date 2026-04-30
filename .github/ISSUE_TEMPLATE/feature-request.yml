@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a new SDK method or improvement
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: What are you trying to do? Why does the current SDK not solve it?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API
+      render: ts
+      placeholder: |
+        await rqe.<module>.<method>({ ... });
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: input
+    id: backend
+    attributes:
+      label: Required backend endpoint (if any)
+      description: Endpoint path + method, or "exists already" if backend supports it.

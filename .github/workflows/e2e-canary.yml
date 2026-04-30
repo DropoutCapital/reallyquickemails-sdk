@@ -1,0 +1,24 @@
+name: E2E canary
+
+on:
+  schedule:
+    - cron: '0 13 * * 0'  # Sunday 13:00 UTC
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:e2e
+        env:
+          RQE_E2E_API_KEY: ${{ secrets.RQE_E2E_API_KEY }}
+          RQE_E2E_BASE_URL: ${{ secrets.RQE_E2E_BASE_URL }}
+          RQE_E2E_AUTOMATION_ID: ${{ secrets.RQE_E2E_AUTOMATION_ID }}
+          RQE_E2E_TEST_RECIPIENT: ${{ secrets.RQE_E2E_TEST_RECIPIENT }}

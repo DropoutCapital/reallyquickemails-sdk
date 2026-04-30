@@ -6,6 +6,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed (BREAKING — pre-publish refactor)
+- `emails.send` param renamed `from` → `sender` to match backend literal contract
+- `emails.sendBatch` rewritten as broadcast model: single `sender`/`subject`/`html`
+  applied to a `recipients[]` array (was: list of independent emails)
+- `leads.upsert` param renamed `properties` → `data`; dropped unsupported
+  `first_name`/`last_name`/`phone`/`tags`; added `segment_ids?: string[]`
+- `leads.setAttributes` now sends the attributes object as the raw body
+  (backend reads `req.body` directly, not `body.attributes`)
+- `events.track` params renamed: `event_name` → `event`, `contact_email` → `email`,
+  `data` → `properties`, `occurred_at` → `timestamp`
+- `events.list` filter renamed: `contact_email` → `email`, `event_name` → `event`,
+  `from_date` → `since`, `to_date` → `until`; cursor pagination replaced by
+  offset (`page`/`per_page`)
+- `automations.enroll` params renamed: `contact_email` → `email`,
+  `variables` → `data`, `external_id` → `trigger_reference_id`
+- `automations.manualEnroll` signature changed from single-contact to
+  `{ recipient_ids?, emails? }` arrays (backend-correct shape)
+- `automations.cancel` params renamed `contact_email` → `email`; `reason?` added
+- `automations.cancelByExternalId` `reason?` added
+- All response types updated to backend literal shapes (`{success, ...}` envelopes,
+  paginated `{data, pagination}`, etc.)
+- `package.json` `main`/`exports.require` corrected to `./dist/index.js`
+  (tsup CJS output filename); `types` now ordered first per TS recommendation
+
+### Added
+- `leads.upsertMany({ leads })` — bulk upsert up to 1000 leads
+- `leads.list({ page?, per_page?, search?, segment_id? })` — paginated lead list
+- `leads.update(id, params)` — PUT `/v1/leads/:id`
+- E2E test scaffold under `e2e/` with separate `vitest.config.e2e.mts`
+- E2E canary GitHub Actions workflow (`e2e-canary.yml`, weekly + manual)
+- Issue templates: `bug-report`, `feature-request`, `backend-change`
+- Pull-request template
+- `SECURITY.md`
+
 ## [0.1.0] - 2026-04-27
 
 ### Added

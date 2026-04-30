@@ -1,43 +1,106 @@
 /**
- * Lead (contact) base shape.
+ * Lead (contact) row — DB table `recipients`.
  */
 export interface Lead {
   id: string;
   email: string;
-  first_name?: string;
-  last_name?: string;
-  phone?: string;
-  /** Custom properties — arbitrary key/value pairs (e.g. `signup_date`, `plan`). */
-  data?: Record<string, unknown>;
-  tags?: string[];
+  /** Custom properties — arbitrary key/value pairs. Backend reserves `_tags` internally. */
+  data: Record<string, unknown>;
   created_at: string;
   updated_at: string;
+  /** Shopify customer ID, if linked via PRD 1. */
+  shopify_customer_id?: string | null;
+  /** Segment list IDs the lead belongs to (only present on `get` / `update`). */
+  segment_ids?: string[];
 }
 
 /**
- * Parameters to upsert (create or update) a lead.
+ * Parameters to upsert a single lead — POST `/v1/leads`.
  */
 export interface UpsertLeadParams {
   email: string;
-  first_name?: string;
-  last_name?: string;
-  phone?: string;
-  /** Custom properties (merged with existing — set null to clear a key). */
-  properties?: Record<string, unknown>;
-  /** Tags to attach (replace strategy by default). */
-  tags?: string[];
+  /** Arbitrary properties (merged with existing on conflict). */
+  data?: Record<string, unknown>;
+  /** Segment list IDs to attach. Invalid IDs surface in `warnings`. */
+  segment_ids?: string[];
 }
 
+/**
+ * Parameters to upsert a batch of leads (1–1000) — POST `/v1/leads`.
+ */
+export interface UpsertManyLeadsParams {
+  leads: UpsertLeadParams[];
+}
+
+/**
+ * Response from `rqe.leads.upsert` / `upsertMany`.
+ */
 export interface UpsertLeadResponse {
-  lead: Lead;
-  /** True if a new record was created, false if existing was updated. */
-  created: boolean;
+  success: true;
+  total: number;
+  leads: Array<{
+    id: string | null;
+    email: string;
+    /** True if a brand new row was created (vs. updated). */
+    created: boolean;
+  }>;
+  warnings?: string[];
 }
 
-export interface AddTagsParams {
+/**
+ * Parameters to update a lead — PUT `/v1/leads/:id`.
+ *
+ * At least one of `email`, `data`, `segment_ids` must be present.
+ * `segment_ids`, when provided, REPLACES the lead's segment memberships.
+ */
+export interface UpdateLeadParams {
+  email?: string;
+  data?: Record<string, unknown>;
+  /** Replaces existing segment memberships if provided. */
+  segment_ids?: string[];
+}
+
+/**
+ * Pagination filter for `rqe.leads.list` — GET `/v1/leads`.
+ */
+export interface ListLeadsFilter {
+  /** Page number, 1-indexed. Default 1. */
+  page?: number;
+  /** Page size. Default 50, max 200. */
+  per_page?: number;
+  /** Search query — matches against email and `data.name`. */
+  search?: string;
+  /** Filter by segment list UUID. */
+  segment_id?: string;
+}
+
+export interface PaginatedResponse<T> {
+  success: true;
+  data: T[];
+  pagination: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+export type ListLeadsResponse = PaginatedResponse<Lead>;
+
+/**
+ * Response shapes for tag and attribute endpoints.
+ */
+export interface TagsResponse {
+  success: true;
   tags: string[];
 }
 
-export interface SetAttributesParams {
-  attributes: Record<string, unknown>;
+export interface AttributesResponse {
+  success: true;
+  data: Record<string, unknown>;
+}
+
+export interface LeadEnvelope {
+  success: true;
+  lead: Lead;
 }

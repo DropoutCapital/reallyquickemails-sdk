@@ -21,25 +21,25 @@ import { RQE } from '@reallyquickemails/sdk';
 const rqe = new RQE({ apiKey: process.env.RQE_API_KEY });
 
 const { data, error } = await rqe.emails.send({
-  from: 'support@yourbrand.com',
+  sender: 'support@yourbrand.com',
   recipient: 'user@example.com',
   subject: 'Welcome',
   html: '<p>Hello!</p>',
 });
 
 if (error) console.error('Send failed:', error.message);
-else console.log('Sent:', data.message_id);
+else console.log('Queued:', data.email_id);
 ```
 
 ## Authentication
 
 Get your API key from `https://app.reallyquickemails.com/settings/api-keys`.
 
-Use `sk_proj_*` keys for production and `sk_test_*` keys for testing (no real emails sent, no quota consumed).
+Use `sk_proj_*` (or `sk_live_*`) keys for production and `sk_test_*` for testing (no real emails sent, no quota consumed — see PRD 32).
 
 ```ts
 new RQE({ apiKey: 'sk_proj_xxx...' });   // live mode
-new RQE({ apiKey: 'sk_test_xxx...' });   // test mode (PRD 32)
+new RQE({ apiKey: 'sk_test_xxx...' });   // test mode
 ```
 
 Or set `RQE_API_KEY` env var and skip the option:
@@ -50,49 +50,69 @@ new RQE();   // reads process.env.RQE_API_KEY
 
 ## Modules
 
-### `emails` — send transactional emails
+### `emails` — send transactional and broadcast emails
 
 ```ts
 // Single email
 await rqe.emails.send({
-  from: 'support@brand.com',
+  sender: 'support@brand.com',
   recipient: 'user@example.com',
   subject: 'Welcome',
   html: '<p>Hi</p>',
   attachments: [{ filename: 'invoice.pdf', content: base64Pdf }],
 });
 
-// Batch (max 100)
-await rqe.emails.sendBatch([
-  { from: '...', recipient: 'a@x.com', subject: 'A', html: '...' },
-  { from: '...', recipient: 'b@x.com', subject: 'B', html: '...' },
-]);
+// Broadcast (one template, up to 10,000 recipients)
+await rqe.emails.sendBatch({
+  sender: 'noreply@brand.com',
+  subject: 'Hi {{first_name}}',
+  html: '<p>Hello {{first_name}}</p>',
+  recipients: [
+    { email: 'a@x.com', data: { first_name: 'Alice' } },
+    { email: 'b@x.com', data: { first_name: 'Bob' } },
+  ],
+});
 
 // With idempotency key (safe retries)
 await rqe.emails.send(
-  { from: '...', recipient: '...', subject: 'Hi', html: '...' },
+  { sender: '...', recipient: '...', subject: 'Hi', html: '...' },
   { idempotencyKey: 'order-12345-confirmation' },
 );
 ```
 
-### `leads` — manage contacts
+### `leads` — manage contacts (DB table `recipients`)
 
 ```ts
-// Create or update
+// Create or update a single contact
 await rqe.leads.upsert({
   email: 'user@example.com',
-  first_name: 'Adriano',
-  properties: { plan: 'pro', signup_date: '2026-04-27' },
+  data: { plan: 'pro', signup_date: '2026-04-27' },
+  segment_ids: ['seg-uuid-1'],
 });
 
-// Get by ID
-const { data: lead } = await rqe.leads.get('lead-uuid');
+// Bulk upsert (up to 1000)
+await rqe.leads.upsertMany({
+  leads: [
+    { email: 'a@x.com', data: { plan: 'pro' } },
+    { email: 'b@x.com' },
+  ],
+});
 
-// Tag management
+// List + paginate
+const { data: page } = await rqe.leads.list({ page: 1, per_page: 50, search: 'pro' });
+
+// Get by ID
+const { data: { lead } } = await rqe.leads.get('lead-uuid');
+
+// Update
+await rqe.leads.update('lead-uuid', { data: { plan: 'enterprise' } });
+
+// Tag management (by email)
 await rqe.leads.addTags('user@example.com', ['vip', 'beta-tester']);
 await rqe.leads.removeTags('user@example.com', ['beta-tester']);
+const { data: tagsRes } = await rqe.leads.getTags('user@example.com');
 
-// Custom attributes
+// Custom attributes (by email — body sent raw, not wrapped)
 await rqe.leads.setAttributes('user@example.com', {
   total_orders: 42,
   last_order_date: '2026-04-27',
@@ -102,49 +122,56 @@ await rqe.leads.setAttributes('user@example.com', {
 await rqe.leads.delete('lead-uuid');
 ```
 
-### `automations` — trigger flows
+### `automations` — enroll/cancel contacts in flows
 
 ```ts
-// Enroll a contact in a flow
+// Enroll a single contact (idempotent when trigger_reference_id is set)
 await rqe.automations.enroll('automation-uuid', {
-  contact_email: 'user@example.com',
-  variables: { first_name: 'Adriano', plan: 'pro' },
-  external_id: 'order-12345',  // optional, for cancel-by-external-id later
+  email: 'user@example.com',
+  data: { first_name: 'Adriano', plan: 'pro' },
+  trigger_reference_id: 'order-12345',
 });
 
-// Cancel an active run
+// Manual enroll (UI-style bulk)
+await rqe.automations.manualEnroll('automation-uuid', {
+  emails: ['user1@example.com', 'user2@example.com'],
+});
+
+// Cancel by recipient
 await rqe.automations.cancel('automation-uuid', {
-  contact_email: 'user@example.com',
+  email: 'user@example.com',
+  reason: 'payment_succeeded',
 });
 
-// Cancel by external_id (when you don't have the email)
+// Cancel by external_id
 await rqe.automations.cancelByExternalId('automation-uuid', {
   external_id: 'order-12345',
 });
 ```
 
-### `events` — track custom events
+### `events` — track custom events (PRD 50)
 
 ```ts
 // Single event
 await rqe.events.track({
-  event_name: 'offer_accepted',
-  contact_email: 'user@example.com',
-  data: { offer_id: 'xyz', amount_usd: 5000 },
+  email: 'user@example.com',
+  event: 'offer_accepted',
+  properties: { offer_id: 'xyz', amount_usd: 5000 },
 });
 
-// Bulk
+// Bulk (up to 1000)
 await rqe.events.bulk([
-  { event_name: 'page_view', contact_email: 'a@b.com', data: { url: '/pricing' } },
-  { event_name: 'page_view', contact_email: 'c@d.com', data: { url: '/features' } },
+  { email: 'a@b.com', event: 'page_view', properties: { url: '/pricing' } },
+  { email: 'c@d.com', event: 'page_view', properties: { url: '/features' } },
 ]);
 
-// List with filters
+// List with filters + pagination
 const { data } = await rqe.events.list({
-  contact_email: 'user@example.com',
-  event_name: 'offer_accepted',
-  from_date: '2026-04-01T00:00:00Z',
-  limit: 50,
+  email: 'user@example.com',
+  event: 'offer_accepted',
+  since: '2026-04-01T00:00:00Z',
+  page: 1,
+  per_page: 50,
 });
 ```
 
@@ -161,13 +188,13 @@ if (error) {
   } else if (error.statusCode === 429) {
     // Rate limited — wait and retry
   } else if (error.name === 'network_error') {
-    // Network failure (no internet, DNS, etc.)
+    // Network failure (no response received)
   }
   return;
 }
 
 // Safe to use data
-console.log(data.message_id);
+console.log(data.email_id);
 ```
 
 ### Error types
@@ -183,29 +210,29 @@ console.log(data.message_id);
 
 ## Idempotency
 
-For safe retries, pass `idempotencyKey` on write operations:
+For safe retries, pass `idempotencyKey` on write operations (currently `emails.send` + `emails.sendBatch`):
 
 ```ts
 await rqe.emails.send(
-  { from: '...', recipient: '...', subject: 'Order #123', html: '...' },
+  { sender: '...', recipient: '...', subject: 'Order #123', html: '...' },
   { idempotencyKey: 'order-123-confirmation' },
 );
 ```
 
-The same `(apiKey, idempotencyKey)` pair within 24h returns the cached response without re-processing. Currently supported on `emails.send` and `emails.sendBatch`.
+The same `(apiKey, idempotencyKey)` pair within 24h returns the cached response without re-processing. Inspect `headers['idempotency-replayed']` to detect replays.
 
 ## Configuration
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `apiKey` | `string` | `process.env.RQE_API_KEY` | Your project API key |
-| `baseUrl` | `string` | `https://api.reallyquickemails.com` | API base URL (override for staging/self-hosted) |
+| `apiKey` | `string` | `process.env.RQE_API_KEY` | Project API key |
+| `baseUrl` | `string` | `https://api.reallyquickemails.com` | API base URL (override for staging) |
 
 ## Compatibility
 
 - **Node.js 18+** (built-in `fetch`)
-- **Bun, Deno, Cloudflare Workers, Vercel Edge** — all supported via fetch
-- **Browser:** ❌ NOT supported (would expose API key — use server-side only)
+- **Bun, Deno, Cloudflare Workers, Vercel Edge** — supported via fetch
+- **Browser:** ❌ NOT supported (would expose API key — server-side only)
 
 ## Webhooks
 

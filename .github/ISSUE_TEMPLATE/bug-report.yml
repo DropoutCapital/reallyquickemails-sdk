@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a bug in @reallyquickemails/sdk
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: SDK version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Node.js 18
+        - Node.js 20
+        - Node.js 22
+        - Bun
+        - Deno
+        - Cloudflare Workers
+        - Vercel Edge
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Minimal code that triggers the bug. Redact API keys.
+      render: ts
+      placeholder: |
+        const rqe = new RQE({ apiKey: '...' });
+        await rqe.emails.send({ ... });
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the `error` object returned by the SDK.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Logs, related issues, anything else useful.
