@@ -48,19 +48,15 @@ export class Leads {
    * Delete a lead by ID. Idempotent — succeeds even if lead doesn't exist.
    */
   async delete(id: string): Promise<Response<{ deleted: boolean }>> {
-    return this.rqe.fetchRequest<{ deleted: boolean }>(
-      `/v1/leads/${encodeURIComponent(id)}`,
-      { method: 'DELETE' },
-    );
+    return this.rqe.fetchRequest<{ deleted: boolean }>(`/v1/leads/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   }
 
   /**
    * Add tags to a lead by email. Tags are appended (no duplicates).
    */
-  async addTags(
-    email: string,
-    tags: string[],
-  ): Promise<Response<{ tags: string[] }>> {
+  async addTags(email: string, tags: string[]): Promise<Response<{ tags: string[] }>> {
     const params: AddTagsParams = { tags };
     return this.rqe.fetchRequest<{ tags: string[] }>(
       `/v1/leads/${encodeURIComponent(email)}/tags`,
@@ -71,10 +67,7 @@ export class Leads {
   /**
    * Remove specific tags from a lead.
    */
-  async removeTags(
-    email: string,
-    tags: string[],
-  ): Promise<Response<{ tags: string[] }>> {
+  async removeTags(email: string, tags: string[]): Promise<Response<{ tags: string[] }>> {
     return this.rqe.fetchRequest<{ tags: string[] }>(
       `/v1/leads/${encodeURIComponent(email)}/tags`,
       { method: 'DELETE', body: JSON.stringify({ tags }) },
@@ -108,9 +101,7 @@ export class Leads {
   /**
    * Get custom attributes for a lead.
    */
-  async getAttributes(
-    email: string,
-  ): Promise<Response<{ attributes: Record<string, unknown> }>> {
+  async getAttributes(email: string): Promise<Response<{ attributes: Record<string, unknown> }>> {
     return this.rqe.fetchRequest<{ attributes: Record<string, unknown> }>(
       `/v1/leads/${encodeURIComponent(email)}/attributes`,
       { method: 'GET' },

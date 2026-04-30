@@ -78,13 +78,10 @@ export class RQE {
   constructor(opts: RQEOptions = {}) {
     // Refuse to run in browser — exposes API key in bundle.
     if (typeof window !== 'undefined') {
-      throw new Error(
-        '@reallyquickemails/sdk is server-side only. Do not use in a browser.',
-      );
+      throw new Error('@reallyquickemails/sdk is server-side only. Do not use in a browser.');
     }
 
-    const envKey =
-      typeof process !== 'undefined' ? process.env?.RQE_API_KEY : undefined;
+    const envKey = typeof process !== 'undefined' ? process.env?.RQE_API_KEY : undefined;
     this.key = (opts.apiKey ?? envKey ?? '').trim();
     if (!this.key) {
       throw new Error(
@@ -92,8 +89,7 @@ export class RQE {
       );
     }
 
-    const envBase =
-      typeof process !== 'undefined' ? process.env?.RQE_BASE_URL : undefined;
+    const envBase = typeof process !== 'undefined' ? process.env?.RQE_BASE_URL : undefined;
     this.baseUrl = (opts.baseUrl ?? envBase ?? DEFAULT_BASE_URL).replace(/\/$/, '');
 
     this.emails = new Emails(this);

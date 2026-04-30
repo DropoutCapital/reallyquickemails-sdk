@@ -1,10 +1,6 @@
-import type { RequestOptions, RQE } from '../rqe';
 import type { Response } from '../interfaces';
-import type {
-  SendBatchResponse,
-  SendEmailParams,
-  SendEmailResponse,
-} from './interfaces/send';
+import type { RQE, RequestOptions } from '../rqe';
+import type { SendBatchResponse, SendEmailParams, SendEmailResponse } from './interfaces/send';
 
 /**
  * Email sending module — transactional + batch.
