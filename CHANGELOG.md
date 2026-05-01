@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-04-30
+
+### Added
+- `senders` module — list / verify / check status of project senders
+  - `rqe.senders.list({ status? })` — `GET /api/projects/:projectId/senders` (new
+    backend endpoint shipped alongside this release)
+  - `rqe.senders.verifyEmail({ email })` — `POST /api/projects/:projectId/senders/verify-email`
+  - `rqe.senders.status(email)` — `GET /api/projects/:projectId/senders/verify-email/status`
+- `RQE` constructor accepts `projectId` (required by the `senders` module);
+  falls back to `process.env.RQE_PROJECT_ID` when omitted. Other modules are
+  unaffected — they derive the project from the API key on the backend.
+- `RQE#getProjectId()` helper for internal modules that hit project-scoped routes.
+- Unit tests for the `senders` module (5 cases — list, list filtered, verifyEmail,
+  status, missing-projectId guard). Total unit suite: 30 tests, all green.
+
+### Notes
+- The `senders` module enables programmatic sender selection (e.g. picking a
+  verified sender at runtime in multi-tenant apps). Previously clients had to
+  read the dashboard manually to know which senders were available.
+
 ### Changed (BREAKING — pre-publish refactor)
 - `emails.send` param renamed `from` → `sender` to match backend literal contract
 - `emails.sendBatch` rewritten as broadcast model: single `sender`/`subject`/`html`

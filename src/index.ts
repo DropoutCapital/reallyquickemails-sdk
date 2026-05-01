@@ -64,3 +64,12 @@ export type {
   ListEventsResponse,
   EventRow,
 } from './events/interfaces';
+
+export type {
+  Sender,
+  ListSendersFilter,
+  ListSendersResponse,
+  VerifyEmailParams,
+  VerifyEmailResponse,
+  SenderStatusResponse,
+} from './senders/interfaces';

@@ -4,8 +4,9 @@ import { Emails } from './emails/emails';
 import { Events } from './events/events';
 import type { ErrorResponse, Response } from './interfaces';
 import { Leads } from './leads/leads';
+import { Senders } from './senders/senders';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const DEFAULT_BASE_URL = 'https://api.reallyquickemails.com';
 
 /**
@@ -26,6 +27,18 @@ export interface RQEOptions {
    * Useful for staging environments and self-hosted deployments.
    */
   baseUrl?: string;
+  /**
+   * Project UUID — required by the `senders` module (and any future
+   * project-scoped routes mounted at `/api/projects/:projectId/...`).
+   *
+   * You can find it in the dashboard URL:
+   * `https://app.reallyquickemails.com/projects/<projectId>/...`
+   *
+   * Falls back to `process.env.RQE_PROJECT_ID` if omitted. Other modules
+   * (`emails`, `leads`, `automations`, `events`) do NOT need this — the
+   * backend derives the project from the API key.
+   */
+  projectId?: string;
 }
 
 /**
@@ -55,8 +68,8 @@ export interface RequestOptions {
  * const rqe = new RQE({ apiKey: process.env.RQE_API_KEY });
  *
  * await rqe.emails.send({
- *   from: 'support@brand.com',
- *   to: 'user@example.com',
+ *   sender: 'support@brand.com',
+ *   recipient: 'user@example.com',
  *   subject: 'Welcome',
  *   html: '<p>Hi</p>',
  * });
@@ -71,9 +84,12 @@ export class RQE {
   readonly automations: Automations;
   /** Track custom events for segmentation. */
   readonly events: Events;
+  /** List / verify / check status of project senders. */
+  readonly senders: Senders;
 
   private readonly key: string;
   private readonly baseUrl: string;
+  private readonly projectIdConfigured: string | null;
 
   constructor(opts: RQEOptions = {}) {
     // Refuse to run in browser — exposes API key in bundle.
@@ -92,10 +108,33 @@ export class RQE {
     const envBase = typeof process !== 'undefined' ? process.env?.RQE_BASE_URL : undefined;
     this.baseUrl = (opts.baseUrl ?? envBase ?? DEFAULT_BASE_URL).replace(/\/$/, '');
 
+    const envProject = typeof process !== 'undefined' ? process.env?.RQE_PROJECT_ID : undefined;
+    this.projectIdConfigured = (opts.projectId ?? envProject ?? '').trim() || null;
+
     this.emails = new Emails(this);
     this.leads = new Leads(this);
     this.automations = new Automations(this);
     this.events = new Events(this);
+    this.senders = new Senders(this);
+  }
+
+  /**
+   * Internal — resolve the project UUID. Required by routes mounted at
+   * `/api/projects/:projectId/...` (currently the `senders` module).
+   *
+   * Returns a Promise to leave room for a future implementation that fetches
+   * the project ID from the backend if not configured. For now it throws if
+   * neither the constructor option nor `process.env.RQE_PROJECT_ID` is set.
+   */
+  async getProjectId(): Promise<string> {
+    if (!this.projectIdConfigured) {
+      throw new Error(
+        'Missing projectId. The senders module requires it. Pass it to RQE constructor: ' +
+          'new RQE({ apiKey: "...", projectId: "..." }) or set RQE_PROJECT_ID env var. ' +
+          'You can find it in the dashboard URL: app.reallyquickemails.com/projects/<projectId>/...',
+      );
+    }
+    return this.projectIdConfigured;
   }
 
   /**
