@@ -18,6 +18,21 @@ export interface CustomHeader {
 }
 
 /**
+ * Nature of the send, used to tag activity and to decide which suppression
+ * rules apply.
+ *
+ * - `transactional` — 1:1 mail the recipient triggered (OTP, receipt, password
+ *   reset, appointment confirmation).
+ * - `marketing` — 1:N mail you initiated (campaigns, newsletters, promos).
+ *   **Declare it explicitly whenever you send marketing**: an unsubscribe is
+ *   consent, and only sends declared as marketing can honour it.
+ *
+ * Any other string is still accepted for backwards compatibility (`individual`,
+ * `welcome`, …) and is treated as a plain activity tag.
+ */
+export type EmailType = 'transactional' | 'marketing' | (string & {});
+
+/**
  * Parameters for `rqe.emails.send` — POST /send-email.
  *
  * Field names match the backend literal contract.
@@ -39,8 +54,8 @@ export interface SendEmailParams {
   templateId?: string;
   /** Variables for Handlebars rendering ({{var}} and {{#each arr}}). */
   data?: Record<string, unknown>;
-  /** Email type tag for filtering activity (e.g. `welcome`, `transactional`). */
-  email_type?: string;
+  /** Nature of the send — see {@link EmailType}. Declare `marketing` explicitly. */
+  email_type?: EmailType;
   /** Linked automation run ID — internal, usually omitted. */
   automation_run_id?: string;
   /** Linked campaign ID — internal, usually omitted. */
@@ -144,7 +159,8 @@ export interface BatchSendParams {
   html?: string;
   /** Template UUID — alternative to `html`/`subject`. */
   templateId?: string;
-  email_type?: string;
+  /** Nature of the send — see {@link EmailType}. Declare `marketing` explicitly. */
+  email_type?: EmailType;
   /** ISO 8601 datetime to schedule the entire batch. */
   scheduled_at?: string;
   /** Batch-level custom headers, merged with per-recipient `custom_headers`. */

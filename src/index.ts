@@ -29,6 +29,7 @@ export type {
   SendBatchResponse,
   EmailAttachment,
   CustomHeader,
+  EmailType,
 } from './emails/interfaces/send';
 
 export type {
